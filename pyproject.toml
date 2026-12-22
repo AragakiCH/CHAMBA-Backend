@@ -1,0 +1,96 @@
+[project]
+name = "chamba-backend"
+version = "0.1.0"
+description = "Backend de CHAMBA: monolito modular en Django con capa de servicios y dominio puro."
+requires-python = ">=3.13"
+dependencies = [
+    "django>=5.2,<5.3",
+    "djangorestframework>=3.16,<4",
+    "drf-spectacular>=0.28,<1",
+    "django-environ>=0.12,<1",
+    "psycopg[binary]>=3.2,<4",
+    "channels>=4.2,<5",
+    "channels-redis>=4.2,<5",
+    "daphne>=4.1,<5",
+    "celery>=5.5,<6",
+    "redis>=5,<8",
+    "djangorestframework-simplejwt>=5.5,<6",
+    "httpx>=0.28,<1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-django>=4.9",
+    "import-linter>=2.1",
+    "ruff>=0.8",
+]
+
+[tool.uv]
+# El backend es una aplicación, no una librería: uv solo instala sus dependencias.
+package = false
+
+# ---------------------------------------------------------------- pruebas
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.pruebas"
+pythonpath = ["."]
+testpaths = ["apps", "tests"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+
+# ---------------------------------------------------------------- estilo
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config"]
+
+# ---------------------------------------------------------------- arquitectura
+# import-linter hace cumplir las reglas de dependencia. Se ejecuta con: lint-imports
+[tool.importlinter]
+root_packages = ["apps", "config"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "El dominio es Python puro: no importa Django ni ningún framework"
+type = "forbidden"
+source_modules = [
+    "apps.*.dominio",
+    "apps.comun.dinero",
+    "apps.comun.errores",
+    "apps.comun.roles",
+    "apps.comun.niveles",
+    "apps.comun.archivos",
+]
+forbidden_modules = [
+    "django",
+    "rest_framework",
+    "drf_spectacular",
+    "celery",
+    "channels",
+    "environ",
+    "config",
+]
+
+[[tool.importlinter.contracts]]
+name = "Capas dentro de cada app: api > services > selectors > models > dominio"
+type = "layers"
+# El comodín cubre todas las apps: las nuevas quedan vigiladas sin tocar este archivo.
+containers = ["apps.*"]
+# Cada capa puede importar las de abajo, nunca las de arriba. Un servicio puede usar
+# una consulta de selectors; una consulta nunca llama a un servicio, porque no escribe.
+layers = [
+    "(api) | (tasks) | (consumers) | (admin)",
+    "(services)",
+    "(selectors)",
+    "(models)",
+    "(dominio)",
+]
+# La única subida permitida: un servicio encola una tarea de su propia app.
+ignore_imports = ["apps.*.services -> apps.*.tasks"]
+unmatched_ignore_imports_alerting = "none"

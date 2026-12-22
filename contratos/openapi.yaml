@@ -1,0 +1,2097 @@
+openapi: 3.0.3
+info:
+  title: CHAMBA API
+  version: 0.1.0
+  description: Contrato del backend de CHAMBA. De este archivo se genera el cliente
+    Dart.
+paths:
+  /api/v1/auth/otp/solicitar:
+    post:
+      operationId: auth_otp_solicitar
+      description: Envía un código de 6 dígitos por WhatsApp. Responde igual exista
+        o no la cuenta.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitarOtpEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolicitarOtpEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitarOtpEntrada'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MensajeSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/auth/otp/verificar:
+    post:
+      operationId: auth_otp_verificar
+      description: Cambia el código por una sesión. Si el celular es nuevo, crea la
+        cuenta.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificarOtpEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerificarOtpEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerificarOtpEntrada'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SesionSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/auth/sesion/renovar:
+    post:
+      operationId: auth_sesion_renovar
+      description: Cambia el token de refresco por un par nuevo. Con 401, la app vuelve
+        al ingreso.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenovarSesionEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RenovarSesionEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RenovarSesionEntrada'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokensSalida'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/categorias:
+    get:
+      operationId: categorias_listar
+      description: Los oficios que se pueden pedir, con el asistente de cada uno.
+      tags:
+      - catalogo
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoriaSalida'
+          description: ''
+  /api/v1/consentimientos:
+    get:
+      operationId: consentimientos_listar
+      description: Los consentimientos vigentes del usuario.
+      tags:
+      - cuenta
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConsentimientoSalida'
+          description: ''
+    post:
+      operationId: consentimientos_otorgar
+      description: Otorga un consentimiento. Si ya estaba vigente, devuelve el mismo.
+      tags:
+      - cuenta
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConsentimientoEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConsentimientoEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConsentimientoEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConsentimientoSalida'
+          description: ''
+  /api/v1/consentimientos/{tipo}:
+    delete:
+      operationId: consentimientos_revocar
+      description: Revoca un consentimiento vigente. Queda guardado con su fecha de
+        revocación.
+      parameters:
+      - in: path
+        name: tipo
+        schema:
+          type: string
+          enum:
+          - datos_personales
+          - mandato_sunat
+          - uso_fotos
+        required: true
+      tags:
+      - cuenta
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/direcciones:
+    get:
+      operationId: direcciones_listar
+      description: 'Tabla simple, sin reglas: CRUD directo. Cada usuario ve solo sus
+        direcciones.'
+      tags:
+      - cuenta
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Direccion'
+          description: ''
+    post:
+      operationId: direcciones_crear
+      description: 'Tabla simple, sin reglas: CRUD directo. Cada usuario ve solo sus
+        direcciones.'
+      tags:
+      - cuenta
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Direccion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Direccion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Direccion'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Direccion'
+          description: ''
+  /api/v1/direcciones/{id}:
+    get:
+      operationId: direcciones_ver
+      description: 'Tabla simple, sin reglas: CRUD directo. Cada usuario ve solo sus
+        direcciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cuenta
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Direccion'
+          description: ''
+    patch:
+      operationId: direcciones_actualizar
+      description: 'Tabla simple, sin reglas: CRUD directo. Cada usuario ve solo sus
+        direcciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cuenta
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDireccion'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDireccion'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDireccion'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Direccion'
+          description: ''
+    delete:
+      operationId: direcciones_borrar
+      description: 'Tabla simple, sin reglas: CRUD directo. Cada usuario ve solo sus
+        direcciones.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cuenta
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/dispositivos:
+    post:
+      operationId: dispositivos_registrar
+      description: Registra el token de push de esta instalación. Repetirlo no duplica
+        nada.
+      tags:
+      - cuenta
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DispositivoEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DispositivoEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DispositivoEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DispositivoSalida'
+          description: ''
+  /api/v1/dispositivos/{dispositivo_id}:
+    delete:
+      operationId: dispositivos_quitar
+      description: La app lo llama al cerrar sesión para dejar de recibir push.
+      parameters:
+      - in: path
+        name: dispositivo_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - cuenta
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/precios/cotizar:
+    post:
+      operationId: precios_cotizar
+      description: Cuánto verá el cliente si el técnico ofrece ese neto. La app nunca
+        calcula precios.
+      tags:
+      - precios
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CotizarEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CotizarEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CotizarEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CotizacionSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/precios/parametros:
+    get:
+      operationId: precios_parametros_ver
+      description: Los parámetros vigentes del motor de precios.
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParametrosSalida'
+          description: ''
+    post:
+      operationId: precios_parametros_editar
+      description: Crea una versión nueva con los valores que cambian. Lo ya cotizado
+        no se altera.
+      tags:
+      - operaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EditarParametrosEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EditarParametrosEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EditarParametrosEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ParametrosSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/salud:
+    get:
+      operationId: salud
+      description: Dice si el servicio está vivo y si llega a la base de datos.
+      tags:
+      - sistema
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaludSalida'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SaludSalida'
+          description: ''
+  /api/v1/tecnicos:
+    get:
+      operationId: ops_tecnicos_listar
+      description: Todos los técnicos. Con ?estado=revision, los que esperan aprobación.
+      parameters:
+      - in: query
+        name: estado
+        schema:
+          type: string
+          enum:
+          - activo
+          - rechazado
+          - revision
+          - suspendido
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}:
+    get:
+      operationId: ops_tecnicos_ver
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}/aprobar:
+    post:
+      operationId: ops_tecnicos_aprobar
+      description: |-
+        Activa al técnico en nivel Base.
+
+        Si responde 409 `requisitos_incompletos`, `detalles.faltan` dice qué falta.
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}/nivel:
+    post:
+      operationId: ops_tecnicos_nivel
+      description: 'Cambia el nivel: base, pro o elite.'
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NivelEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NivelEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NivelEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}/perfil:
+    get:
+      operationId: tecnicos_perfil
+      description: 'Lo que un cliente ve de un técnico activo: nivel, oficios y fotos
+        visibles.'
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - catalogo
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerfilPublicoSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}/reactivar:
+    post:
+      operationId: ops_tecnicos_reactivar
+      description: 'Base de las acciones sin datos: aprobar, rechazar, suspender y
+        reactivar.'
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}/rechazar:
+    post:
+      operationId: ops_tecnicos_rechazar
+      description: 'Base de las acciones sin datos: aprobar, rechazar, suspender y
+        reactivar.'
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}/strikes:
+    post:
+      operationId: ops_tecnicos_strike
+      description: Aplica un strike por fuga. Al tercero, la cuenta queda suspendida.
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StrikeEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StrikeEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StrikeEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/{tecnico_id}/suspender:
+    post:
+      operationId: ops_tecnicos_suspender
+      description: 'Base de las acciones sin datos: aprobar, rechazar, suspender y
+        reactivar.'
+      parameters:
+      - in: path
+        name: tecnico_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoOpsSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/documentos/{documento_id}/archivo:
+    get:
+      operationId: tecnicos_documentos_archivo
+      description: Descarga un documento privado. Solo Operaciones y el técnico dueño.
+      parameters:
+      - in: path
+        name: documento_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/documentos/{documento_id}/revision:
+    post:
+      operationId: ops_documentos_revisar
+      description: Aprueba o rechaza un documento. Al aprobar se puede anotar cuándo
+        vence.
+      parameters:
+      - in: path
+        name: documento_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - operaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevisionDeDocumentoEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RevisionDeDocumentoEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RevisionDeDocumentoEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentoDeTecnicoSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/examen:
+    get:
+      operationId: tecnicos_examen_ver
+      description: Las preguntas del examen, sin la respuesta correcta.
+      tags:
+      - tecnico
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PreguntaDeExamenSalida'
+          description: ''
+    post:
+      operationId: tecnicos_examen_rendir
+      description: Envía la posición de la opción elegida en cada pregunta, contando
+        desde 0.
+      tags:
+      - tecnico
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExamenEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExamenEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExamenEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentoDeTecnicoSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/registro:
+    post:
+      operationId: tecnicos_registrar
+      description: Convierte una cuenta de cliente en técnico y la deja en revisión.
+      tags:
+      - tecnico
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroDeTecnicoEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegistroDeTecnicoEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegistroDeTecnicoEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/yo:
+    get:
+      operationId: tecnicos_yo_ver
+      description: Mi estado, mis documentos y lo que me falta para ser aprobado.
+      tags:
+      - tecnico
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoSalida'
+          description: ''
+    patch:
+      operationId: tecnicos_yo_actualizar
+      description: Cambia el RUC 10, la cuenta bancaria o los oficios.
+      tags:
+      - tecnico
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDatosDeTecnicoEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDatosDeTecnicoEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDatosDeTecnicoEntrada'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/yo/conexion:
+    post:
+      operationId: tecnicos_yo_conexion
+      description: Conectarse para recibir solicitudes, o desconectarse.
+      tags:
+      - tecnico
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConexionEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConexionEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConexionEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TecnicoSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/yo/documentos:
+    post:
+      operationId: tecnicos_yo_documentos_subir
+      description: Sube el DNI, la selfie o los antecedentes. Reemplaza al anterior
+        del mismo tipo.
+      tags:
+      - tecnico
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentoDeTecnicoEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentoDeTecnicoSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/yo/portafolio:
+    get:
+      operationId: tecnicos_yo_portafolio_listar
+      tags:
+      - tecnico
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FotoDePortafolioSalida'
+          description: ''
+    post:
+      operationId: tecnicos_yo_portafolio_agregar
+      description: Suma una foto de herramientas o de un trabajo terminado.
+      tags:
+      - tecnico
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FotoDePortafolioEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FotoDePortafolioSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/tecnicos/yo/portafolio/{foto_id}:
+    patch:
+      operationId: tecnicos_yo_portafolio_visibilidad
+      description: Muestra u oculta una foto en el perfil público.
+      parameters:
+      - in: path
+        name: foto_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tecnico
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVisibilidadDeFotoEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVisibilidadDeFotoEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVisibilidadDeFotoEntrada'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FotoDePortafolioSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+    delete:
+      operationId: tecnicos_yo_portafolio_quitar
+      parameters:
+      - in: path
+        name: foto_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - tecnico
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/yo:
+    get:
+      operationId: yo_ver
+      description: El usuario de la sesión.
+      tags:
+      - cuenta
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioSalida'
+          description: ''
+    patch:
+      operationId: yo_actualizar
+      description: |-
+        Cambia nombre, documento, correo o distrito. Solo lo que se envía.
+
+        Un técnico no puede cambiar su documento: responde 409 `documento_bloqueado`.
+      tags:
+      - cuenta
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPerfilEntrada'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsuarioSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+components:
+  schemas:
+    CategoriaSalida:
+      type: object
+      properties:
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        nombre:
+          type: string
+          readOnly: true
+        asistente:
+          type: string
+          readOnly: true
+      required:
+      - asistente
+      - nombre
+      - slug
+    ConexionEntrada:
+      type: object
+      properties:
+        en_linea:
+          type: boolean
+      required:
+      - en_linea
+    ConsentimientoEntrada:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/TipoDeConsentimientoEnum'
+      required:
+      - tipo
+    ConsentimientoSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        tipo:
+          allOf:
+          - $ref: '#/components/schemas/TipoDeConsentimientoEnum'
+          readOnly: true
+        otorgado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - id
+      - otorgado_en
+      - tipo
+    CotizacionSalida:
+      type: object
+      properties:
+        neto:
+          type: integer
+        tarifa:
+          type: integer
+          description: Comisión de CHAMBA, sin IGV.
+        fiscal:
+          type: integer
+          description: Costo tributario; solo en modo psi.
+        igv:
+          type: integer
+        total:
+          type: integer
+          description: Lo que paga el cliente.
+        detraccion:
+          type: integer
+        markup:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,4})?$
+        nivel:
+          $ref: '#/components/schemas/NivelEnum'
+        modo:
+          $ref: '#/components/schemas/ModoEnum'
+        parametros_version:
+          type: integer
+      required:
+      - detraccion
+      - fiscal
+      - igv
+      - markup
+      - modo
+      - neto
+      - nivel
+      - parametros_version
+      - tarifa
+      - total
+    CotizarEntrada:
+      type: object
+      properties:
+        neto:
+          type: integer
+          minimum: 0
+          description: Lo que recibe el técnico, en céntimos.
+        modo:
+          allOf:
+          - $ref: '#/components/schemas/ModoEnum'
+          default: b2c
+        nivel:
+          allOf:
+          - $ref: '#/components/schemas/NivelEnum'
+          description: |-
+            Solo para Operaciones. Un técnico siempre cotiza con su propio nivel.
+
+            * `base` - base
+            * `pro` - pro
+            * `elite` - elite
+      required:
+      - neto
+    Direccion:
+      type: object
+      description: La ubicación viaja como latitud y longitud; en la base es un punto
+        de PostGIS.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        direccion:
+          type: string
+          maxLength: 255
+        latitud:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        longitud:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - creado_en
+      - direccion
+      - id
+      - latitud
+      - longitud
+    DispositivoEntrada:
+      type: object
+      properties:
+        token_push:
+          type: string
+          maxLength: 512
+      required:
+      - token_push
+    DispositivoSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        token_push:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - token_push
+    DocumentoDeTecnicoEntrada:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/DocumentoQueSeSubeEnum'
+        archivo:
+          type: string
+          format: uri
+      required:
+      - archivo
+      - tipo
+    DocumentoDeTecnicoSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        tipo:
+          allOf:
+          - $ref: '#/components/schemas/TipoDeDocumentoEnum'
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoDeDocumentoEnum'
+          readOnly: true
+        vence_en:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+      required:
+      - estado
+      - id
+      - tipo
+      - vence_en
+    DocumentoQueSeSubeEnum:
+      enum:
+      - dni
+      - selfie
+      - antecedentes
+      type: string
+      description: |-
+        * `dni` - dni
+        * `selfie` - selfie
+        * `antecedentes` - antecedentes
+    EditarParametrosEntrada:
+      type: object
+      properties:
+        cambios:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 40
+          description: 'Por ejemplo {"markup_pro": "0.12"}. Los montos van en céntimos.'
+        vigente_desde:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - cambios
+    ErrorSalida:
+      type: object
+      description: Forma única de los errores de la API.
+      properties:
+        codigo:
+          type: string
+        mensaje:
+          type: string
+        detalles:
+          nullable: true
+      required:
+      - codigo
+      - detalles
+      - mensaje
+    EstadoDeDocumentoEnum:
+      enum:
+      - pendiente
+      - aprobado
+      - rechazado
+      type: string
+      description: |-
+        * `pendiente` - pendiente
+        * `aprobado` - aprobado
+        * `rechazado` - rechazado
+    EstadoDeSaludEnum:
+      enum:
+      - ok
+      - degradado
+      type: string
+      description: |-
+        * `ok` - ok
+        * `degradado` - degradado
+    EstadoDeTecnicoEnum:
+      enum:
+      - revision
+      - activo
+      - suspendido
+      - rechazado
+      type: string
+      description: |-
+        * `revision` - revision
+        * `activo` - activo
+        * `suspendido` - suspendido
+        * `rechazado` - rechazado
+    ExamenEntrada:
+      type: object
+      properties:
+        respuestas:
+          type: array
+          items:
+            type: integer
+            minimum: 0
+      required:
+      - respuestas
+    FotoDePortafolioEntrada:
+      type: object
+      properties:
+        archivo:
+          type: string
+          format: uri
+      required:
+      - archivo
+    FotoDePortafolioSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+        verificado:
+          type: boolean
+          readOnly: true
+        visible:
+          type: boolean
+          readOnly: true
+      required:
+      - id
+      - url
+      - verificado
+      - visible
+    MensajeSalida:
+      type: object
+      properties:
+        mensaje:
+          type: string
+      required:
+      - mensaje
+    ModoEnum:
+      enum:
+      - b2c
+      - psi
+      type: string
+      description: |-
+        * `b2c` - b2c
+        * `psi` - psi
+    NivelEntrada:
+      type: object
+      properties:
+        nivel:
+          $ref: '#/components/schemas/NivelEnum'
+      required:
+      - nivel
+    NivelEnum:
+      enum:
+      - base
+      - pro
+      - elite
+      type: string
+      description: |-
+        * `base` - base
+        * `pro` - pro
+        * `elite` - elite
+    ParametroSalida:
+      type: object
+      properties:
+        nombre:
+          type: string
+        tipo:
+          type: string
+        descripcion:
+          type: string
+        valor:
+          type: string
+      required:
+      - descripcion
+      - nombre
+      - tipo
+      - valor
+    ParametrosSalida:
+      type: object
+      properties:
+        version:
+          type: integer
+        parametros:
+          type: array
+          items:
+            $ref: '#/components/schemas/ParametroSalida'
+      required:
+      - parametros
+      - version
+    PatchedDatosDeTecnicoEntrada:
+      type: object
+      description: 'Todos los campos son opcionales: solo se cambia lo que llega.'
+      properties:
+        ruc10:
+          type: string
+          maxLength: 16
+        cuenta_banco:
+          type: string
+          maxLength: 40
+        oficios:
+          type: array
+          items:
+            type: string
+            pattern: ^[-a-zA-Z0-9_]+$
+          maxItems: 3
+          minItems: 1
+    PatchedDireccion:
+      type: object
+      description: La ubicación viaja como latitud y longitud; en la base es un punto
+        de PostGIS.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        direccion:
+          type: string
+          maxLength: 255
+        latitud:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        longitud:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedPerfilEntrada:
+      type: object
+      description: 'Todos los campos son opcionales: solo se cambia lo que llega.'
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+        documento:
+          type: string
+          maxLength: 20
+        email:
+          oneOf:
+          - type: string
+            format: email
+          - type: string
+            maxLength: 0
+        distrito:
+          type: string
+          maxLength: 80
+    PatchedVisibilidadDeFotoEntrada:
+      type: object
+      properties:
+        visible:
+          type: boolean
+    PerfilPublicoSalida:
+      type: object
+      description: Lo que ve un cliente del técnico. Nada de documentos, RUC ni cuenta
+        bancaria.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        distrito:
+          type: string
+          readOnly: true
+        nivel:
+          allOf:
+          - $ref: '#/components/schemas/NivelEnum'
+          readOnly: true
+        oficios:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        fotos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FotoDePortafolioSalida'
+          readOnly: true
+      required:
+      - distrito
+      - fotos
+      - id
+      - nivel
+      - nombre
+      - oficios
+    PreguntaDeExamenSalida:
+      type: object
+      properties:
+        texto:
+          type: string
+        opciones:
+          type: array
+          items:
+            type: string
+      required:
+      - opciones
+      - texto
+    RegistroDeTecnicoEntrada:
+      type: object
+      properties:
+        nombre:
+          type: string
+          maxLength: 150
+        dni:
+          type: string
+          maxLength: 12
+        distrito:
+          type: string
+          maxLength: 80
+        oficios:
+          type: array
+          items:
+            type: string
+            pattern: ^[-a-zA-Z0-9_]+$
+          maxItems: 3
+          minItems: 1
+        acepta_terminos:
+          type: boolean
+      required:
+      - acepta_terminos
+      - distrito
+      - dni
+      - nombre
+      - oficios
+    RenovarSesionEntrada:
+      type: object
+      properties:
+        refresco:
+          type: string
+      required:
+      - refresco
+    RevisionDeDocumentoEntrada:
+      type: object
+      properties:
+        aprobado:
+          type: boolean
+        vence_en:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - aprobado
+    RolEnum:
+      enum:
+      - cliente
+      - tecnico
+      - admin_b2b
+      - ops
+      type: string
+      description: |-
+        * `cliente` - Cliente
+        * `tecnico` - Técnico
+        * `admin_b2b` - Administrador B2B
+        * `ops` - Operaciones
+    SaludSalida:
+      type: object
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoDeSaludEnum'
+        base_de_datos:
+          type: boolean
+        version:
+          type: string
+      required:
+      - base_de_datos
+      - estado
+      - version
+    SesionSalida:
+      type: object
+      properties:
+        acceso:
+          type: string
+        refresco:
+          type: string
+        es_nuevo:
+          type: boolean
+        usuario:
+          $ref: '#/components/schemas/UsuarioSalida'
+      required:
+      - acceso
+      - es_nuevo
+      - refresco
+      - usuario
+    SolicitarOtpEntrada:
+      type: object
+      properties:
+        celular:
+          type: string
+          maxLength: 20
+      required:
+      - celular
+    StrikeEntrada:
+      type: object
+      properties:
+        motivo:
+          type: string
+          maxLength: 255
+      required:
+      - motivo
+    TecnicoOpsSalida:
+      type: object
+      description: 'Lo que ve Operaciones: suma el documento, las ventas y lo que
+        falta revisar.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        celular:
+          type: string
+          readOnly: true
+        distrito:
+          type: string
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoDeTecnicoEnum'
+          readOnly: true
+        nivel:
+          allOf:
+          - $ref: '#/components/schemas/NivelEnum'
+          readOnly: true
+        en_linea:
+          type: boolean
+          readOnly: true
+        ruc10:
+          type: string
+          readOnly: true
+          title: RUC 10
+        cuenta_banco:
+          type: string
+          readOnly: true
+        oficios:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoDeTecnicoSalida'
+          readOnly: true
+        strikes:
+          type: integer
+          readOnly: true
+        faltan:
+          type: array
+          items:
+            type: string
+          description: Códigos de lo que le falta para ser aprobado. Vacío si ya está
+            todo.
+          readOnly: true
+        usuario_id:
+          type: string
+          format: uuid
+          readOnly: true
+        documento:
+          type: string
+          readOnly: true
+        ventas_mes_base:
+          type: integer
+          readOnly: true
+        fotos:
+          type: integer
+          readOnly: true
+      required:
+      - celular
+      - cuenta_banco
+      - distrito
+      - documento
+      - documentos
+      - en_linea
+      - estado
+      - faltan
+      - fotos
+      - id
+      - nivel
+      - nombre
+      - oficios
+      - ruc10
+      - strikes
+      - usuario_id
+      - ventas_mes_base
+    TecnicoSalida:
+      type: object
+      description: Lo que ve el propio técnico de su cuenta.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        celular:
+          type: string
+          readOnly: true
+        distrito:
+          type: string
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoDeTecnicoEnum'
+          readOnly: true
+        nivel:
+          allOf:
+          - $ref: '#/components/schemas/NivelEnum'
+          readOnly: true
+        en_linea:
+          type: boolean
+          readOnly: true
+        ruc10:
+          type: string
+          readOnly: true
+          title: RUC 10
+        cuenta_banco:
+          type: string
+          readOnly: true
+        oficios:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        documentos:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentoDeTecnicoSalida'
+          readOnly: true
+        strikes:
+          type: integer
+          readOnly: true
+        faltan:
+          type: array
+          items:
+            type: string
+          description: Códigos de lo que le falta para ser aprobado. Vacío si ya está
+            todo.
+          readOnly: true
+      required:
+      - celular
+      - cuenta_banco
+      - distrito
+      - documentos
+      - en_linea
+      - estado
+      - faltan
+      - id
+      - nivel
+      - nombre
+      - oficios
+      - ruc10
+      - strikes
+    TipoDeConsentimientoEnum:
+      enum:
+      - datos_personales
+      - mandato_sunat
+      - uso_fotos
+      type: string
+      description: |-
+        * `datos_personales` - datos_personales
+        * `mandato_sunat` - mandato_sunat
+        * `uso_fotos` - uso_fotos
+    TipoDeDocumentoEnum:
+      enum:
+      - dni
+      - selfie
+      - antecedentes
+      - examen
+      type: string
+      description: |-
+        * `dni` - dni
+        * `selfie` - selfie
+        * `antecedentes` - antecedentes
+        * `examen` - examen
+    TokensSalida:
+      type: object
+      properties:
+        acceso:
+          type: string
+        refresco:
+          type: string
+      required:
+      - acceso
+      - refresco
+    UsuarioSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        celular:
+          type: string
+          readOnly: true
+        rol:
+          allOf:
+          - $ref: '#/components/schemas/RolEnum'
+          readOnly: true
+        nombre:
+          type: string
+          readOnly: true
+        documento:
+          type: string
+          readOnly: true
+          title: DNI o RUC
+        email:
+          type: string
+          format: email
+          readOnly: true
+        distrito:
+          type: string
+          readOnly: true
+        verificado_en:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        perfil_completo:
+          type: boolean
+          readOnly: true
+      required:
+      - celular
+      - distrito
+      - documento
+      - email
+      - id
+      - nombre
+      - perfil_completo
+      - rol
+      - verificado_en
+    VerificarOtpEntrada:
+      type: object
+      properties:
+        celular:
+          type: string
+          maxLength: 20
+        codigo:
+          type: string
+          maxLength: 12
+      required:
+      - celular
+      - codigo
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

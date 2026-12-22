@@ -1,0 +1,68 @@
+# Entorno de desarrollo completo: base de datos, Redis y los tres procesos del backend.
+#
+#   docker compose up --build        levanta todo
+#   docker compose run --rm web pytest
+#
+# Los valores de aquí son solo para desarrollo. Staging y producción reciben los suyos
+# por variables de entorno.
+
+x-backend: &backend
+  build: .
+  volumes:
+    - .:/app
+  environment:
+    # manage.py, asgi.py y celery.py usan config.settings.local por defecto, y pytest
+    # usa config.settings.pruebas. Por eso aquí no se fija DJANGO_SETTINGS_MODULE.
+    DATABASE_URL: postgis://chamba:chamba@db:5432/chamba
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgis/postgis:16-3.5
+    environment:
+      POSTGRES_DB: chamba
+      POSTGRES_USER: chamba
+      POSTGRES_PASSWORD: chamba
+    ports:
+      # Para entrar con DBeaver o pgAdmin. Si el 5432 está ocupado: PUERTO_DB=5433 en .env
+      - "${PUERTO_DB:-5432}:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chamba -d chamba"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # HTTP y WebSocket.
+  web:
+    <<: *backend
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "${PUERTO_WEB:-8000}:8000"
+
+  # Tareas en cola.
+  worker:
+    <<: *backend
+    command: celery -A config worker --loglevel=info --concurrency=2
+
+  # Tareas programadas. Siempre una sola instancia: dos duplicarían los relojes.
+  beat:
+    <<: *backend
+    command: celery -A config beat --loglevel=info --schedule=/tmp/celerybeat-schedule
+
+volumes:
+  datos_postgres:
