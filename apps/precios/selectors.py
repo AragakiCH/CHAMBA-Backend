@@ -5,8 +5,13 @@ from datetime import datetime
 from django.db.models import Max
 from django.utils import timezone
 
-from .dominio import Parametros
+from apps.comun.modos import Modo
+from apps.comun.niveles import Nivel
+
+from .dominio import Cotizacion, Parametros, TotalSolicitud
 from .dominio import claves as dominio_claves
+from .dominio import cotizar as _cotizar
+from .dominio import total_solicitud as _total_solicitud
 from .models import Parametro
 
 
@@ -43,3 +48,25 @@ def parametros_de(version: int) -> Parametros:
 def parametros_vigentes() -> Parametros:
     """Con qué números se cotiza ahora mismo."""
     return parametros_de(version_vigente())
+
+
+# ------------------------------------------------------------------ para las demás apps
+# Una solicitud guarda con qué versión de parámetros se publicó. Todo lo que se cotiza
+# sobre ella usa esa versión, aunque después Operaciones cambie una comisión.
+def cotizar(
+    neto: int, *, nivel: Nivel | str, modo: Modo | str, parametros: Parametros
+) -> Cotizacion:
+    """Cuánto paga el cliente por ese neto. `parametros` sale de `parametros_de(version)`."""
+    return _cotizar(neto, Nivel(nivel), Modo(modo), parametros)
+
+
+def total_de_solicitud(
+    neto: int,
+    ampliaciones_aprobadas: list[int],
+    *,
+    nivel: Nivel | str,
+    modo: Modo | str,
+    parametros: Parametros,
+) -> TotalSolicitud:
+    """Precio final: el neto acordado más las ampliaciones que el cliente aprobó."""
+    return _total_solicitud(neto, ampliaciones_aprobadas, Nivel(nivel), Modo(modo), parametros)

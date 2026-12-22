@@ -26,3 +26,6 @@ CANAL_DE_CODIGOS = "memoria"  # los tests leen el código enviado desde una list
 MEDIA_ROOT = Path(tempfile.mkdtemp(prefix="chamba-pruebas-"))
 STORAGES = almacenes_en(MEDIA_ROOT)
 atexit.register(shutil.rmtree, MEDIA_ROOT, ignore_errors=True)
+
+# Permite confirmar un servicio sin cobrarlo, para probar el recorrido completo.
+PAGOS_SIMULADOS = True

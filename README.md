@@ -3,9 +3,10 @@
 Backend de CHAMBA: un monolito modular en Django, con capa de servicios y dominio puro.
 Sigue el documento "CHAMBA — Documentación técnica: UML, modelo de datos y arquitectura".
 
-**Estado: etapas 0 a 3 de 7.** Hay esqueleto del proyecto, motor de precios, máquina de
-estados, ingreso por código con sesión y perfil, catálogo de oficios, parámetros
-versionados y el alta completa de un técnico. Son 12 de las 36 tablas.
+**Estado: etapas 0 a 3 de 7, y la primera mitad de la 4.** Hay esqueleto del proyecto,
+motor de precios, ingreso por código con sesión y perfil, catálogo de oficios, parámetros
+versionados, el alta completa de un técnico y el recorrido de un servicio B2C por la API:
+pedir, ofertar, elegir, trabajar y confirmar. Son 18 de las 36 tablas.
 
 ## Arranque
 
@@ -82,6 +83,51 @@ Todo lo que Operaciones hace en el Admin también está en la API (`/tecnicos/{i
 y los demás). Para usarla, ingresa por código con el celular de tu cuenta de Operaciones
 y pega su token en "Authorize". Esa cuenta debe tener rol `ops`: se ve en Admin, "Usuarios".
 
+## Probar un servicio completo
+
+Hacen falta dos cuentas: un cliente y un técnico **activo** (el del apartado anterior
+sirve). El técnico solo ve solicitudes de sus oficios y de su mismo distrito, así que
+usa el mismo distrito en los dos. En Swagger cambias de cuenta pegando el otro token en
+"Authorize".
+
+Como cliente:
+
+1. `PATCH /yo` con tu nombre, DNI y distrito: `{"nombre": "Chris Rojas", "documento":
+   "41223344", "distrito": "Lince"}`. Sin nombre y DNI no se puede pedir.
+2. `POST /direcciones` con `{"direccion": "Av. Arequipa 1234", "latitud": -12.085,
+   "longitud": -77.036}`. Copia el `id` de la respuesta.
+3. `POST /solicitudes` con `categoria` = `gasfiteria`, un `detalle` y ese `direccion_id`.
+   Las fotos son opcionales. Queda en estado `publicada`.
+
+Como técnico:
+
+4. `GET /radar` muestra la solicitud, sin dirección ni teléfono.
+5. `POST /solicitudes/{id}/ofertas` con `{"neto": 10000, "llegada_min": 30}`. La respuesta
+   trae `total_cliente`: lo que verá el cliente por ese neto.
+
+Como cliente:
+
+6. `GET /solicitudes/{id}/ofertas` y luego `POST /ofertas/{id}/elegir`.
+7. `GET /solicitudes/{id}` ya trae al técnico, el total y tu `codigo` de llegada.
+
+Como técnico, sobre la misma solicitud:
+
+8. `POST /solicitudes/{id}/salir`.
+9. `POST /solicitudes/{id}/llegar` con una posición a menos de 100 m del domicilio:
+   `{"latitud": -12.0853, "longitud": -77.0361}`.
+10. `POST /solicitudes/{id}/iniciar` con el `codigo` que vio el cliente.
+11. `POST /solicitudes/{id}/fotos` con `momento` = `despues` y una imagen.
+12. `POST /solicitudes/{id}/terminar`.
+
+Como cliente:
+
+13. `POST /solicitudes/{id}/pago-simulado` deja el servicio `confirmado`. Este endpoint
+    existe solo en desarrollo; el pago real con Culqi llega en la etapa 5.
+
+En el Admin, "Solicitudes" muestra cada pedido con sus versiones, sus fotos y su
+historial de eventos. Para probar una ampliación, entre los pasos 10 y 12 el técnico
+usa `POST /solicitudes/{id}/ampliaciones` y el cliente `POST /ampliaciones/{id}/respuesta`.
+
 ## Endpoints
 
 Todos bajo `/api/v1`, sin barra final.
@@ -97,7 +143,20 @@ Todos bajo `/api/v1`, sin barra final.
 | `GET` `POST /consentimientos` · `DELETE /consentimientos/{tipo}` | Otorgar y revocar consentimientos | Sí |
 | `GET /categorias` | Los oficios que se pueden pedir, con su asistente | No |
 | `GET /tecnicos/{id}/perfil` | Perfil público de un técnico activo: nivel, oficios y fotos visibles | Sí |
+| `POST /solicitudes/{id}/cancelar` | Cancelar un servicio que no ha terminado: su cliente, su técnico u Operaciones | Sí |
+| `GET /solicitudes/fotos/{id}/archivo` | Descargar una foto de una solicitud; cada quien ve las que le tocan | Sí |
 | `GET /salud` | Estado del servicio | No |
+
+Solo para clientes:
+
+| Endpoint | Para qué |
+|---|---|
+| `GET` `POST /solicitudes` | Mis solicitudes y pedir un servicio, con fotos opcionales |
+| `GET` `PATCH /solicitudes/{id}` | Ver una solicitud; actualizarla crea una versión nueva |
+| `GET /solicitudes/{id}/ofertas` | Las ofertas que recibió, de la más barata a la más cara |
+| `POST /ofertas/{id}/elegir` | Elegir una oferta: la solicitud queda asignada y nace el código de llegada |
+| `POST /ampliaciones/{id}/respuesta` | Aprobar o rechazar una ampliación de presupuesto |
+| `POST /solicitudes/{id}/pago-simulado` | Solo en desarrollo: confirmar el servicio sin cobrar |
 
 Solo para técnicos:
 
@@ -111,6 +170,13 @@ Solo para técnicos:
 | `POST /tecnicos/yo/conexion` | Conectarse o desconectarse |
 | `POST /precios/cotizar` | Cuánto pagará el cliente por un neto. También la usa Operaciones |
 | `GET /tecnicos/documentos/{id}/archivo` | Descargar un documento privado: el técnico dueño u Operaciones |
+| `GET /radar` · `GET /radar/{id}` | Solicitudes que puedo cotizar: de mis oficios y mi distrito, sin dirección ni teléfono |
+| `POST /solicitudes/{id}/ofertas` | Enviar mi oferta; si ya tenía una, la reemplaza |
+| `GET /ofertas` · `POST /ofertas/{id}/confirmar` | Mis ofertas en subasta; confirmar la mía tras un cambio del cliente |
+| `GET /trabajos` · `GET /trabajos/{id}` | Los servicios que me asignaron, con dirección y teléfono |
+| `POST /solicitudes/{id}/salir` · `/llegar` · `/iniciar` · `/terminar` | Los pasos del servicio: en camino, llegué (GPS), código de llegada y cierre |
+| `POST /solicitudes/{id}/fotos` | Subir la foto del antes o la del después |
+| `POST /solicitudes/{id}/ampliaciones` | Pedir una ampliación de presupuesto mientras trabajo |
 
 Solo para Operaciones:
 
@@ -133,16 +199,19 @@ entrega un refresco nuevo, así que la sesión dura mientras la app se use.
 
 ```bash
 docker compose run --rm web pytest          # todas las pruebas
-docker compose run --rm web lint-imports    # reglas de arquitectura
+docker compose run --rm web lint-imports    # capas dentro de cada app
 docker compose run --rm web ruff check .    # estilo
 ```
+
+La regla entre apps (una app solo usa de otra sus `services` y `selectors`) la vigila una
+prueba más: `tests/test_arquitectura.py`.
 
 Las pruebas del dominio no necesitan Docker ni base de datos. Con [uv](https://docs.astral.sh/uv/)
 instalado en tu máquina:
 
 ```bash
 uv sync
-uv run pytest -p no:django tests/simulador apps/precios/tests/test_dominio.py apps/precios/tests/test_claves.py apps/solicitudes/tests/test_dominio.py apps/tecnicos/tests/test_dominio.py apps/cuentas/tests/test_dominio.py apps/comun/tests/test_dinero.py apps/comun/tests/test_archivos.py
+uv run pytest -p no:django tests/simulador tests/test_arquitectura.py apps/precios/tests/test_dominio.py apps/precios/tests/test_claves.py apps/solicitudes/tests/test_dominio.py apps/ofertas/tests/test_dominio.py apps/tecnicos/tests/test_dominio.py apps/cuentas/tests/test_dominio.py apps/comun/tests/test_dinero.py apps/comun/tests/test_archivos.py apps/comun/tests/test_contacto.py
 ```
 
 `uv sync` también crea la carpeta `.venv`, que puedes elegir como intérprete en tu editor
@@ -158,13 +227,15 @@ config/                  ajustes y montaje; ninguna regla de negocio
   celery.py              worker y beat
 apps/                    una app por módulo del negocio
   comun/                 lo compartido: dinero, errores, roles, niveles, permisos, archivos,
-                         auditoría y modelo base
+                         filtro de contacto, auditoría y modelo base
   cuentas/               usuarios, ingreso por código, sesión, direcciones, consentimientos
   notificaciones/        canales de envío: WhatsApp, consola (desarrollo) y memoria (pruebas)
   precios/               motor de precios, reglas fiscales y parámetros versionados
-  solicitudes/           máquina de estados y catálogo de oficios (el resto, en la etapa 4)
+  solicitudes/           el pedido y su ciclo de vida: versiones, fotos, eventos y catálogo
+  ofertas/               la subasta (ofertar, confirmar, elegir) y las ampliaciones
   tecnicos/              alta, documentos, examen, portafolio, niveles y strikes
 tests/simulador/         valores de core.js como resultado esperado
+tests/ayudas.py          datos y archivos de ejemplo que usan las pruebas
 conftest.py              ayudas que comparten las pruebas de todas las apps
 contratos/openapi.yaml   contrato de la API; de aquí sale el cliente Dart
 media/                   archivos subidos en desarrollo; no se sube al repositorio
@@ -209,6 +280,41 @@ Una app solo usa de otra sus `services` y `selectors`: `cuentas` no envía el Wh
 se lo pide a `notificaciones.services`; `tecnicos` no cambia el rol del usuario, se lo
 pide a `cuentas.services`.
 
+### El ciclo de vida de una solicitud
+
+Una solicitud pasa por estos estados, y ningún código cambia el estado a mano:
+
+```
+publicada -> con_ofertas -> asignada -> en_camino -> llego -> en_trabajo -> terminado -> confirmado
+```
+
+Cada acción (`salir`, `llegar`, `terminar`...) entra por `apps/solicitudes/services.py`,
+que bloquea la fila, le pregunta a la máquina de estados (`dominio/estados.py`) si esa
+acción existe en ese estado y para ese rol, valida las guardas (`dominio/reglas.py`) y
+deja un evento en `solicitud_eventos`. Actualizar la solicitud no cambia el estado: crea
+una versión en `solicitud_versiones` y deja las ofertas previas en `desactualizada`.
+
+`solicitudes` y `ofertas` se necesitan una a la otra, así que se llaman por sus
+servicios: al elegir una oferta, `ofertas` le pide a `solicitudes` que asigne el
+servicio; al actualizar un pedido, `solicitudes` le pide a `ofertas` que marque las
+ofertas. Ninguna escribe en las tablas de la otra.
+
+### Quién ve qué
+
+Antes del match nadie ve los datos de contacto del otro:
+
+- El técnico ve en su radar el detalle, el distrito y las fotos del problema. No ve la
+  dirección ni el teléfono.
+- El cliente ve de cada oferta el nombre del técnico, su nivel y el total. No ve su teléfono.
+- Todo texto libre que viaja entre ambos (detalle, aclaración, mensaje de la oferta)
+  pasa por un filtro que rechaza teléfonos, WhatsApp, correos y enlaces
+  (`apps/comun/contacto.py`).
+
+Al elegir una oferta se liberan la dirección y los teléfonos, y nace el código de llegada
+de 4 dígitos. Ese código solo lo ve el cliente: no está en ninguna respuesta al técnico ni
+en el Admin. Las fotos de una solicitud son privadas y se descargan por un endpoint que
+comprueba quién las pide.
+
 ### Dinero
 
 Los montos son enteros en céntimos (`10593` es S/ 105.93) y las tasas son `Decimal`.
@@ -242,8 +348,9 @@ la migración con los valores del simulador.
 Hay dos almacenes (`apps/comun/almacenes.py`):
 
 - **Público**: las fotos del portafolio. Cada una tiene una dirección bajo `/media/`.
-- **Privado**: DNI, selfie y antecedentes. No tienen dirección. Solo se descargan por
-  `GET /tecnicos/documentos/{id}/archivo`, que comprueba quién pide el archivo.
+- **Privado**: DNI, selfie y antecedentes del técnico, y las fotos de las solicitudes.
+  No tienen dirección. Solo se descargan por `GET /tecnicos/documentos/{id}/archivo` y
+  `GET /solicitudes/fotos/{id}/archivo`, que comprueban quién pide el archivo.
 
 En desarrollo son las carpetas `media/publico` y `media/privado`. De cada archivo se
 revisan la extensión, el tamaño (8 MB como máximo) y los primeros bytes del contenido
@@ -307,7 +414,8 @@ docker compose run --rm web python manage.py spectacular --file contratos/openap
 | 1 | Dominio puro: precios, reglas fiscales y máquina de estados | | Hecha |
 | 2 | Cuentas: ingreso por código, sesión, perfil y roles | `direcciones`, `consentimientos`, `dispositivos`, `codigos_otp` | Hecha |
 | 3 | Catálogo y técnicos | `parametros`, `categorias`, `tecnicos`, `tecnico_oficios`, `tecnico_documentos`, `portafolio_fotos`, `strikes` | Hecha |
-| 4 | Flujo B2C: solicitudes, ofertas, sockets y relojes | `solicitudes`, `solicitud_versiones`, `solicitud_fotos`, `solicitud_eventos`, `ofertas`, `ampliaciones`, `preguntas`, `mensajes`, `resenas`, `notificaciones` | |
+| 4a | Flujo B2C por la API: pedir, ofertar, elegir, trabajar y confirmar | `solicitudes`, `solicitud_versiones`, `solicitud_fotos`, `solicitud_eventos`, `ofertas`, `ampliaciones` | Hecha |
+| 4b | Preguntas, chat, reseñas, avisos, sockets y relojes | `preguntas`, `mensajes`, `resenas`, `notificaciones` | |
 | 5 | Pago y boletas con Culqi | `pagos`, `metodos_pago`, `billetera_movimientos`, `comprobantes`, `asientos` | |
 | 6 | B2B y liquidación | `empresas`, `empresa_miembros`, `edificios`, `facturas_b2b`, `liquidaciones`, `liquidacion_items`, `cuotas_nrus` | |
 | 7 | Endurecer: disputas, auditoría, Admin de Operaciones | `disputas`, `campanas` | |
@@ -336,8 +444,23 @@ propio antes de la primera migración.
   modelo no tiene dónde guardar qué versión de los términos aceptó cada técnico ni cuándo.
 - **Vencimiento de documentos.** `tecnico_documentos.vence_en` se guarda, pero todavía
   ninguna tarea avisa ni suspende cuando un certificado vence.
-- **Portafolio verificado.** `portafolio_fotos.solicitud_id` y las fotos verificadas
-  llegan en la etapa 4, con los servicios confirmados.
+- **Portafolio verificado.** `portafolio_fotos.solicitud_id` y el paso de las fotos del
+  cierre al portafolio llegan en la etapa 4b.
+- **Relojes del servicio.** Todavía nada expira una solicitud a las 24 h sin ofertas ni
+  confirma sola a las 24 h de terminada. Llegan en la etapa 4b, igual que los avisos por
+  push y los sockets: hoy la app se entera de un cambio volviendo a consultar.
+- **Pago real.** El servicio se confirma con `pago-simulado`, que solo funciona en
+  desarrollo. En producción responde `pago_requerido` hasta la etapa 5.
+- **Disputas.** La máquina de estados ya tiene `disputar` y la resolución de Operaciones,
+  pero no hay endpoint ni tabla `disputas` hasta la etapa 7.
+- **Solicitudes a precio fijo.** La columna `solicitudes.precio_fijo` existe, pero estas
+  solicitudes nacen de las campañas de los asistentes (tabla `campanas`, etapa 7).
+- **Servicios de empresa.** `solicitudes.edificio_id`, el modo `psi` y el rol `admin_b2b`
+  llegan en la etapa 6. Por ahora todo servicio es B2C y lo pide un cliente.
+- **Código de llegada bloqueado.** Tras 5 intentos fallidos el servicio queda en `llego`
+  y solo se puede cancelar. Falta que Operaciones pueda generar un código nuevo.
+- **Reintentos sin red.** El documento pide una cabecera de idempotencia en las acciones
+  del técnico. Hoy repetir una acción ya hecha responde 409 `transicion_invalida`.
 
 ## Diferencias con el documento en la etapa 3
 
@@ -347,3 +470,17 @@ propio antes de la primera migración.
 | `portafolio_fotos` | Sin columna para el archivo | Tiene `archivo_url` | Sin ella no hay foto que mostrar |
 | `tecnico_oficios` | Clave compuesta (técnico, categoría) | Id propio y la pareja única | Es lo que Django maneja bien; la regla es la misma |
 | Un solo rol por celular | Así está en el documento | Un cliente que se registra como técnico deja de ser cliente | Decisión confirmada |
+
+## Diferencias con el documento en la etapa 4a
+
+| Punto | Documento | Backend | Por qué |
+|---|---|---|---|
+| `solicitudes.direccion` y `distrito` | Solo tiene `ubicacion` | Guarda también la dirección escrita y el distrito | Sin la dirección el técnico no sabe a dónde ir, y el radar se filtra por distrito |
+| `solicitudes.nivel_tecnico` y `ofertas.nivel` | No existen | Guardan el nivel con que se cotizó | Para que el total no cambie si Operaciones cambia el nivel del técnico a mitad del servicio |
+| `solicitudes.edificio_id` | Columna de la tabla | Todavía no existe | La tabla `edificios` llega en la etapa 6 |
+| Filtro de contacto | Solo en las preguntas previas al match | También en el detalle, la aclaración y el mensaje de la oferta | Son los otros textos que viajan antes del match |
+| Zona del técnico | "En el distrito" | El distrito del técnico debe ser el mismo de la solicitud | Es la lectura literal; no hay todavía una ubicación del técnico para medir distancia |
+
+Valores que el documento no fija y aquí son una propuesta: 100 m de radio para marcar la
+llegada, neto de una oferta entre S/ 10 y S/ 50 000, llegada de hasta una semana, 5 fotos
+por envío y una sola ampliación pendiente a la vez.

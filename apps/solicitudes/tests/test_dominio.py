@@ -12,7 +12,6 @@ from apps.solicitudes.dominio.errores import (
     FueraDelDomicilio,
     MotivoObligatorio,
     NoEsPrecioFijo,
-    OfertaDesactualizada,
     RolNoAutorizado,
     TransicionInvalida,
 )
@@ -284,12 +283,6 @@ def test_la_version_sube_de_uno_en_uno():
     assert reglas.siguiente_version(1) == 2
 
 
-def test_no_se_elige_una_oferta_de_una_version_anterior():
-    reglas.exigir_oferta_al_dia(version_de_la_oferta=2, version_de_la_solicitud=2)
-    with pytest.raises(OfertaDesactualizada):
-        reglas.exigir_oferta_al_dia(version_de_la_oferta=1, version_de_la_solicitud=2)
-
-
 def test_aceptar_directo_solo_en_precio_fijo():
     reglas.exigir_precio_fijo(es_precio_fijo=True)
     with pytest.raises(NoEsPrecioFijo):
@@ -316,3 +309,106 @@ def test_los_dos_relojes_son_de_24_horas():
     ahora = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)
     assert reglas.expira_en(ahora) == ahora + timedelta(hours=24)
     assert reglas.se_autoconfirma_en(ahora) == ahora + timedelta(hours=24)
+
+
+# ------------------------------------------------------------------ lo que escribe el cliente
+def test_el_detalle_es_obligatorio_y_va_sin_datos_de_contacto():
+    from apps.comun.contacto import ContactoNoPermitido
+    from apps.solicitudes.dominio.errores import DetalleRequerido
+
+    assert reglas.exigir_detalle("  Fuga bajo el lavadero ") == "Fuga bajo el lavadero"
+    for vacio in ("", "   ", None):
+        with pytest.raises(DetalleRequerido):
+            reglas.exigir_detalle(vacio)
+    with pytest.raises(ContactoNoPermitido):
+        reglas.exigir_detalle("Fuga en la cocina, llámame al 987654321")
+
+
+def test_sin_ventana_es_lo_antes_posible():
+    assert reglas.limpiar_ventana(None) == "lo antes posible"
+    assert reglas.limpiar_ventana("   ") == "lo antes posible"
+    assert reglas.limpiar_ventana(" jue 15 ·  Mañana (8-12) ") == "jue 15 · Mañana (8-12)"
+
+
+@pytest.mark.parametrize("estado", list(Estado))
+def test_la_solicitud_solo_se_actualiza_mientras_recibe_ofertas(estado):
+    from apps.solicitudes.dominio.errores import SolicitudNoEditable
+
+    if estado in (Estado.PUBLICADA, Estado.CON_OFERTAS):
+        reglas.exigir_editable(estado)
+    else:
+        with pytest.raises(SolicitudNoEditable):
+            reglas.exigir_editable(estado)
+
+
+# ------------------------------------------------------------------ fotos
+@pytest.mark.parametrize(
+    ("momento", "rol", "estado", "se_puede"),
+    [
+        ("problema", "cliente", "publicada", True),
+        ("problema", "cliente", "con_ofertas", True),
+        ("problema", "cliente", "asignada", False),  # ya hay técnico: no se cambia el pedido
+        ("problema", "tecnico", "publicada", False),
+        ("antes", "tecnico", "llego", True),
+        ("antes", "tecnico", "en_trabajo", True),
+        ("antes", "tecnico", "en_camino", False),  # todavía no llega
+        ("antes", "cliente", "en_trabajo", False),
+        ("despues", "tecnico", "en_trabajo", True),
+        ("despues", "tecnico", "llego", False),  # aún no empieza
+        ("despues", "tecnico", "terminado", False),
+    ],
+)
+def test_cada_foto_tiene_su_actor_y_su_momento(momento, rol, estado, se_puede):
+    from apps.solicitudes.dominio import fotos
+    from apps.solicitudes.dominio.errores import FotoNoPermitida
+
+    if se_puede:
+        fotos.exigir_momento_permitido(momento, rol=rol, estado=estado)
+    else:
+        with pytest.raises(FotoNoPermitida):
+            fotos.exigir_momento_permitido(momento, rol=rol, estado=estado)
+
+
+def test_hay_un_maximo_de_fotos_por_envio():
+    from apps.solicitudes.dominio import fotos
+    from apps.solicitudes.dominio.errores import DemasiadasFotos
+
+    fotos.exigir_cantidad(0)
+    fotos.exigir_cantidad(fotos.MAX_FOTOS_POR_ENVIO)
+    with pytest.raises(DemasiadasFotos):
+        fotos.exigir_cantidad(fotos.MAX_FOTOS_POR_ENVIO + 1)
+
+
+def test_que_fotos_ve_un_tecnico():
+    from apps.solicitudes.dominio import fotos
+
+    # Antes del match: solo las del problema, y solo mientras la solicitud está abierta.
+    assert fotos.visible_en_el_radar("problema", "publicada") is True
+    assert fotos.visible_en_el_radar("problema", "con_ofertas") is True
+    assert fotos.visible_en_el_radar("problema", "asignada") is False
+    assert fotos.visible_en_el_radar("despues", "con_ofertas") is False
+    # El asignado: todas mientras el servicio sigue en curso; después ya no.
+    assert fotos.visible_para_el_tecnico_asignado("en_trabajo") is True
+    assert fotos.visible_para_el_tecnico_asignado("terminado") is True
+    assert fotos.visible_para_el_tecnico_asignado("en_disputa") is True
+    assert fotos.visible_para_el_tecnico_asignado("confirmado") is False
+    assert fotos.visible_para_el_tecnico_asignado("cancelada") is False
+
+
+# ------------------------------------------------------------------ zona
+@pytest.mark.parametrize(
+    ("a", "b", "misma"),
+    [
+        ("Lince", "lince", True),
+        ("Jesús María", "jesus maria", True),
+        ("  San   Isidro ", "San Isidro", True),
+        ("Breña", "BREÑA", True),
+        ("Lince", "Miraflores", False),
+        ("", "", False),  # sin distrito no hay zona
+        ("Lince", "", False),
+    ],
+)
+def test_misma_zona_compara_sin_tildes_ni_mayusculas(a, b, misma):
+    from apps.solicitudes.dominio import zona
+
+    assert zona.misma_zona(a, b) is misma

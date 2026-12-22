@@ -5,6 +5,54 @@ info:
   description: Contrato del backend de CHAMBA. De este archivo se genera el cliente
     Dart.
 paths:
+  /api/v1/ampliaciones/{ampliacion_id}/respuesta:
+    post:
+      operationId: ampliaciones_responder
+      description: Apruebo o rechazo la ampliación. Si la apruebo, su monto se suma
+        al total.
+      parameters:
+      - in: path
+        name: ampliacion_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'cliente: solicitudes'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespuestaDeAmpliacionEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RespuestaDeAmpliacionEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RespuestaDeAmpliacionEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmpliacionSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
   /api/v1/auth/otp/solicitar:
     post:
       operationId: auth_otp_solicitar
@@ -388,6 +436,100 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorSalida'
           description: ''
+  /api/v1/ofertas:
+    get:
+      operationId: ofertas_mias
+      description: Mis ofertas que siguen en una subasta, de la más reciente a la
+        más antigua.
+      tags:
+      - 'tecnico: radar'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MiOfertaSalida'
+          description: ''
+  /api/v1/ofertas/{oferta_id}/confirmar:
+    post:
+      operationId: ofertas_confirmar
+      description: 'El cliente actualizó su solicitud y yo mantengo mi precio: mi
+        oferta vuelve a valer.'
+      parameters:
+      - in: path
+        name: oferta_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: radar'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MiOfertaSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/ofertas/{oferta_id}/elegir:
+    post:
+      operationId: ofertas_elegir
+      description: |-
+        Elijo esta oferta. La solicitud queda `asignada` y nace mi código de llegada.
+
+        Desde aquí el técnico ve mi dirección y mi teléfono, y yo el suyo. Las demás ofertas
+        quedan `descartada`. Una oferta `desactualizada` responde 409 `oferta_desactualizada`.
+      parameters:
+      - in: path
+        name: oferta_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'cliente: solicitudes'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfertaSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
   /api/v1/precios/cotizar:
     post:
       operationId: precios_cotizar
@@ -479,6 +621,56 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorSalida'
           description: ''
+  /api/v1/radar:
+    get:
+      operationId: radar_listar
+      description: |-
+        Las solicitudes que puedo cotizar: abiertas, de mis oficios y en mi distrito.
+
+        No traen dirección ni teléfono: eso se ve cuando el cliente me elige.
+      tags:
+      - 'tecnico: radar'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SolicitudEnRadarSalida'
+          description: ''
+  /api/v1/radar/{solicitud_id}:
+    get:
+      operationId: radar_ver
+      description: Una solicitud de mi radar, con mi oferta si ya envié una.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: radar'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudEnRadarSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
   /api/v1/salud:
     get:
       operationId: salud
@@ -499,6 +691,708 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SaludSalida'
+          description: ''
+  /api/v1/solicitudes:
+    get:
+      operationId: solicitudes_listar
+      description: Mis solicitudes, de la más reciente a la más antigua.
+      parameters:
+      - in: query
+        name: estado
+        schema:
+          type: string
+          enum:
+          - asignada
+          - cancelada
+          - con_ofertas
+          - confirmado
+          - en_camino
+          - en_disputa
+          - en_trabajo
+          - expirada
+          - llego
+          - publicada
+          - terminado
+        description: Solo las que están en ese estado.
+      tags:
+      - 'cliente: solicitudes'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SolicitudSalida'
+          description: ''
+    post:
+      operationId: solicitudes_crear
+      description: Publica una solicitud. Necesitas nombre y DNI en tu perfil, y una
+        dirección guardada.
+      tags:
+      - 'cliente: solicitudes'
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitudEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}:
+    get:
+      operationId: solicitudes_ver
+      description: Una de mis solicitudes. Desde `asignada` trae al técnico y el código
+        de llegada.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'cliente: solicitudes'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+    patch:
+      operationId: solicitudes_actualizar
+      description: |-
+        Corrige o completa la solicitud sin cancelarla.
+
+        Sube la versión, y las ofertas que ya tenía quedan `desactualizada` hasta que cada
+        técnico confirme la suya. Solo se puede mientras recibe ofertas.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'cliente: solicitudes'
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedActualizarSolicitudEntrada'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/ampliaciones:
+    post:
+      operationId: ampliaciones_pedir
+      description: |-
+        Encontré algo más y pido ampliar el presupuesto. Solo mientras estoy `en_trabajo`.
+
+        No puedo terminar el trabajo hasta que el cliente responda.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: trabajos'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AmpliacionEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AmpliacionEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AmpliacionEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmpliacionSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/cancelar:
+    post:
+      operationId: solicitudes_cancelar
+      description: |-
+        Cancela una solicitud que aún no termina: su cliente, su técnico u Operaciones.
+
+        El técnico solo puede después del match. Cancelar después del match queda anotado.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - solicitudes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelarEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelarEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelarEntrada'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EstadoDeSolicitudSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/fotos:
+    post:
+      operationId: trabajos_subir_foto
+      description: Subo la foto del antes o la del después. Sin la del después no
+        puedo terminar.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: trabajos'
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FotoDeTrabajoEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FotoDeSolicitudSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/iniciar:
+    post:
+      operationId: trabajos_iniciar
+      description: |-
+        Escribo el código que me dicta el cliente y empiezo a trabajar.
+
+        Código errado: 422 `codigo_incorrecto`, con los intentos que quedan. Al quinto
+        fallo se bloquea: 409 `codigo_bloqueado`.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: trabajos'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodigoDeLlegadaEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CodigoDeLlegadaEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CodigoDeLlegadaEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrabajoSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/llegar:
+    post:
+      operationId: trabajos_llegar
+      description: |-
+        Marco que llegué, con la posición de mi GPS.
+
+        Si no estoy cerca del domicilio responde 422 `fuera_del_domicilio`.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: trabajos'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LlegadaEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LlegadaEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LlegadaEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrabajoSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/ofertas:
+    get:
+      operationId: ofertas_de_solicitud
+      description: |-
+        Las ofertas que recibió mi solicitud, de la más barata a la más cara.
+
+        Las que están `desactualizada` no se pueden elegir hasta que el técnico las confirme.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'cliente: solicitudes'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfertaSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+    post:
+      operationId: ofertas_enviar
+      description: |-
+        Envío mi oferta: mi neto y en cuánto llego. Si ya tenía una, esta la reemplaza.
+
+        El total que verá el cliente se calcula aquí, con mi nivel, y no cambia después.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: radar'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfertaEntrada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OfertaEntrada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OfertaEntrada'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MiOfertaSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/pago-simulado:
+    post:
+      operationId: solicitudes_pago_simulado
+      description: |-
+        Solo en desarrollo: da la conformidad sin cobrar y deja el servicio `confirmado`.
+
+        Fuera de desarrollo responde 409 `pago_requerido`. El pago real con Culqi lo
+        reemplaza en la etapa 5.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'cliente: solicitudes'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/salir:
+    post:
+      operationId: trabajos_salir
+      description: Aviso que voy en camino. La solicitud pasa de `asignada` a `en_camino`.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: trabajos'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrabajoSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/{solicitud_id}/terminar:
+    post:
+      operationId: trabajos_terminar
+      description: Cierro el trabajo. Pide la foto del después y que no haya una ampliación
+        sin responder.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: trabajos'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrabajoSalida'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
+  /api/v1/solicitudes/fotos/{foto_id}/archivo:
+    get:
+      operationId: solicitudes_foto_archivo
+      description: |-
+        Descarga una foto de una solicitud. Cada quien ve solo las que le corresponden.
+
+        El cliente dueño y Operaciones ven todas. Un técnico que puede cotizar ve las del
+        problema. El técnico asignado ve todas mientras el servicio sigue en curso.
+      parameters:
+      - in: path
+        name: foto_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - solicitudes
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
           description: ''
   /api/v1/tecnicos:
     get:
@@ -1196,6 +2090,71 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorSalida'
           description: ''
+  /api/v1/trabajos:
+    get:
+      operationId: trabajos_listar
+      description: Las solicitudes que me asignaron, en curso o ya cerradas.
+      parameters:
+      - in: query
+        name: estado
+        schema:
+          type: string
+          enum:
+          - asignada
+          - cancelada
+          - con_ofertas
+          - confirmado
+          - en_camino
+          - en_disputa
+          - en_trabajo
+          - expirada
+          - llego
+          - publicada
+          - terminado
+        description: Solo las que están en ese estado.
+      tags:
+      - 'tecnico: trabajos'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrabajoSalida'
+          description: ''
+  /api/v1/trabajos/{solicitud_id}:
+    get:
+      operationId: trabajos_ver
+      description: Un trabajo mío, con la dirección y el teléfono del cliente.
+      parameters:
+      - in: path
+        name: solicitud_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - 'tecnico: trabajos'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrabajoSalida'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorSalida'
+          description: ''
   /api/v1/yo:
     get:
       operationId: yo_ver
@@ -1255,23 +2214,136 @@ paths:
           description: ''
 components:
   schemas:
+    AccionDeSolicitudEnum:
+      enum:
+      - ofertar
+      - elegir
+      - aceptar_precio_fijo
+      - salir
+      - llegar
+      - iniciar
+      - ampliar
+      - terminar
+      - confirmar
+      - disputar
+      - resolver_con_cobro
+      - resolver_sin_cobro
+      - cancelar
+      - expirar
+      type: string
+      description: |-
+        * `ofertar` - ofertar
+        * `elegir` - elegir
+        * `aceptar_precio_fijo` - aceptar_precio_fijo
+        * `salir` - salir
+        * `llegar` - llegar
+        * `iniciar` - iniciar
+        * `ampliar` - ampliar
+        * `terminar` - terminar
+        * `confirmar` - confirmar
+        * `disputar` - disputar
+        * `resolver_con_cobro` - resolver_con_cobro
+        * `resolver_sin_cobro` - resolver_sin_cobro
+        * `cancelar` - cancelar
+        * `expirar` - expirar
+    AmpliacionDeSolicitudSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        concepto:
+          type: string
+        neto:
+          type: integer
+        total_cliente:
+          type: integer
+          description: Lo que esta ampliación le suma al cliente.
+        estado:
+          $ref: '#/components/schemas/EstadoDeAmpliacionEnum'
+      required:
+      - concepto
+      - estado
+      - id
+      - neto
+      - total_cliente
+    AmpliacionEntrada:
+      type: object
+      properties:
+        concepto:
+          type: string
+          description: Qué encontraste.
+          maxLength: 200
+        neto:
+          type: integer
+          description: Cuánto más quieres recibir, en céntimos.
+      required:
+      - concepto
+      - neto
+    AmpliacionSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        solicitud_id:
+          type: string
+          format: uuid
+        concepto:
+          type: string
+        neto:
+          type: integer
+        estado:
+          $ref: '#/components/schemas/EstadoDeAmpliacionEnum'
+        creado_en:
+          type: string
+          format: date-time
+      required:
+      - concepto
+      - creado_en
+      - estado
+      - id
+      - neto
+      - solicitud_id
+    CancelarEntrada:
+      type: object
+      properties:
+        motivo:
+          type: string
+          default: ''
+          maxLength: 300
     CategoriaSalida:
       type: object
       properties:
         slug:
           type: string
-          readOnly: true
-          pattern: ^[-a-zA-Z0-9_]+$
         nombre:
           type: string
-          readOnly: true
         asistente:
           type: string
-          readOnly: true
       required:
       - asistente
       - nombre
       - slug
+    ClienteDelTrabajoSalida:
+      type: object
+      properties:
+        nombre:
+          type: string
+        celular:
+          type: string
+      required:
+      - celular
+      - nombre
+    CodigoDeLlegadaEntrada:
+      type: object
+      properties:
+        codigo:
+          type: string
+          description: Los 4 dígitos que dicta el cliente.
+          maxLength: 12
+      required:
+      - codigo
     ConexionEntrada:
       type: object
       properties:
@@ -1494,6 +2566,16 @@ components:
       - codigo
       - detalles
       - mensaje
+    EstadoDeAmpliacionEnum:
+      enum:
+      - pendiente
+      - aprobada
+      - rechazada
+      type: string
+      description: |-
+        * `pendiente` - pendiente
+        * `aprobada` - aprobada
+        * `rechazada` - rechazada
     EstadoDeDocumentoEnum:
       enum:
       - pendiente
@@ -1504,6 +2586,20 @@ components:
         * `pendiente` - pendiente
         * `aprobado` - aprobado
         * `rechazado` - rechazado
+    EstadoDeOfertaEnum:
+      enum:
+      - vigente
+      - desactualizada
+      - confirmada
+      - elegida
+      - descartada
+      type: string
+      description: |-
+        * `vigente` - vigente
+        * `desactualizada` - desactualizada
+        * `confirmada` - confirmada
+        * `elegida` - elegida
+        * `descartada` - descartada
     EstadoDeSaludEnum:
       enum:
       - ok
@@ -1512,6 +2608,44 @@ components:
       description: |-
         * `ok` - ok
         * `degradado` - degradado
+    EstadoDeSolicitudEnum:
+      enum:
+      - publicada
+      - con_ofertas
+      - asignada
+      - en_camino
+      - llego
+      - en_trabajo
+      - terminado
+      - confirmado
+      - en_disputa
+      - cancelada
+      - expirada
+      type: string
+      description: |-
+        * `publicada` - publicada
+        * `con_ofertas` - con_ofertas
+        * `asignada` - asignada
+        * `en_camino` - en_camino
+        * `llego` - llego
+        * `en_trabajo` - en_trabajo
+        * `terminado` - terminado
+        * `confirmado` - confirmado
+        * `en_disputa` - en_disputa
+        * `cancelada` - cancelada
+        * `expirada` - expirada
+    EstadoDeSolicitudSalida:
+      type: object
+      description: Respuesta corta de las acciones que comparten varios roles.
+      properties:
+        id:
+          type: string
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/EstadoDeSolicitudEnum'
+      required:
+      - estado
+      - id
     EstadoDeTecnicoEnum:
       enum:
       - revision
@@ -1563,6 +2697,59 @@ components:
       - url
       - verificado
       - visible
+    FotoDeSolicitudSalida:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        momento:
+          $ref: '#/components/schemas/MomentoDeFotoEnum'
+        url:
+          type: string
+          readOnly: true
+          description: 'Descarga privada: pide la misma sesión que el resto de la
+            API.'
+      required:
+      - id
+      - momento
+      - url
+    FotoDeTrabajoEntrada:
+      type: object
+      properties:
+        momento:
+          $ref: '#/components/schemas/FotoDelTecnicoEnum'
+        archivo:
+          type: string
+          format: uri
+      required:
+      - archivo
+      - momento
+    FotoDelTecnicoEnum:
+      enum:
+      - antes
+      - despues
+      type: string
+      description: |-
+        * `antes` - antes
+        * `despues` - despues
+    LlegadaEntrada:
+      type: object
+      description: Dónde está el técnico cuando marca que llegó.
+      properties:
+        latitud:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        longitud:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - latitud
+      - longitud
     MensajeSalida:
       type: object
       properties:
@@ -1570,6 +2757,44 @@ components:
           type: string
       required:
       - mensaje
+    MiOfertaSalida:
+      type: object
+      description: Una oferta como la ve el técnico que la envió.
+      properties:
+        id:
+          type: string
+          format: uuid
+        solicitud_id:
+          type: string
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/EstadoDeOfertaEnum'
+        version_solicitud:
+          type: integer
+          description: Sobre qué versión de la solicitud se hizo o se confirmó.
+        neto:
+          type: integer
+          description: Lo que recibes tú.
+        total_cliente:
+          type: integer
+          description: Lo que ve el cliente.
+        llegada_min:
+          type: integer
+        mensaje:
+          type: string
+        creado_en:
+          type: string
+          format: date-time
+      required:
+      - creado_en
+      - estado
+      - id
+      - llegada_min
+      - mensaje
+      - neto
+      - solicitud_id
+      - total_cliente
+      - version_solicitud
     ModoEnum:
       enum:
       - b2c
@@ -1578,6 +2803,16 @@ components:
       description: |-
         * `b2c` - b2c
         * `psi` - psi
+    MomentoDeFotoEnum:
+      enum:
+      - problema
+      - antes
+      - despues
+      type: string
+      description: |-
+        * `problema` - problema
+        * `antes` - antes
+        * `despues` - despues
     NivelEntrada:
       type: object
       properties:
@@ -1595,6 +2830,73 @@ components:
         * `base` - base
         * `pro` - pro
         * `elite` - elite
+    OfertaEnRadarSalida:
+      type: object
+      description: La oferta con la que el técnico ya participa en esa solicitud.
+      properties:
+        id:
+          type: string
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/EstadoDeOfertaEnum'
+        neto:
+          type: integer
+        total_cliente:
+          type: integer
+        llegada_min:
+          type: integer
+      required:
+      - estado
+      - id
+      - llegada_min
+      - neto
+      - total_cliente
+    OfertaEntrada:
+      type: object
+      properties:
+        neto:
+          type: integer
+          description: Lo que quieres recibir, en céntimos.
+        llegada_min:
+          type: integer
+          description: En cuántos minutos llegas.
+        mensaje:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - llegada_min
+      - neto
+    OfertaSalida:
+      type: object
+      description: 'Una oferta como la ve el cliente: el total que pagaría, no el
+        neto del técnico.'
+      properties:
+        id:
+          type: string
+          format: uuid
+        estado:
+          $ref: '#/components/schemas/EstadoDeOfertaEnum'
+        tecnico:
+          $ref: '#/components/schemas/TecnicoDeLaOfertaSalida'
+        total_cliente:
+          type: integer
+          description: Lo que pagarías, en céntimos.
+        llegada_min:
+          type: integer
+        mensaje:
+          type: string
+        creado_en:
+          type: string
+          format: date-time
+      required:
+      - creado_en
+      - estado
+      - id
+      - llegada_min
+      - mensaje
+      - tecnico
+      - total_cliente
     ParametroSalida:
       type: object
       properties:
@@ -1623,6 +2925,25 @@ components:
       required:
       - parametros
       - version
+    PatchedActualizarSolicitudEntrada:
+      type: object
+      description: Solo se envía lo que cambia. Con cualquier cambio sube la versión.
+      properties:
+        detalle:
+          type: string
+          maxLength: 1000
+        ventana:
+          type: string
+          maxLength: 80
+        aclaracion:
+          type: string
+          description: Un mensaje para todos los técnicos que están cotizando.
+          maxLength: 500
+        fotos:
+          type: array
+          items:
+            type: string
+            format: uri
     PatchedDatosDeTecnicoEntrada:
       type: object
       description: 'Todos los campos son opcionales: solo se cambia lo que llega.'
@@ -1772,6 +3093,13 @@ components:
           type: string
       required:
       - refresco
+    RespuestaDeAmpliacionEntrada:
+      type: object
+      properties:
+        aprobada:
+          type: boolean
+      required:
+      - aprobada
     RevisionDeDocumentoEntrada:
       type: object
       properties:
@@ -1832,6 +3160,195 @@ components:
           maxLength: 20
       required:
       - celular
+    SolicitudEnRadarSalida:
+      type: object
+      description: |-
+        La solicitud como la ve un técnico que puede cotizarla: sin dirección ni teléfono.
+
+        La vista pasa en el contexto `mis_ofertas`: {id de la solicitud: oferta del técnico}.
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoria:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoDeSolicitudEnum'
+        version:
+          type: integer
+        detalle:
+          type: string
+          readOnly: true
+        aclaraciones:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        ventana:
+          type: string
+        distrito:
+          type: string
+        ofertas_en_subasta:
+          type: integer
+        creado_en:
+          type: string
+          format: date-time
+        cliente:
+          type: string
+          readOnly: true
+          description: Solo el primer nombre.
+        fotos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FotoDeSolicitudSalida'
+          readOnly: true
+          description: Solo las fotos del problema.
+        mi_oferta:
+          allOf:
+          - $ref: '#/components/schemas/OfertaEnRadarSalida'
+          nullable: true
+          readOnly: true
+          description: Tu oferta en esta solicitud, si ya enviaste una.
+      required:
+      - aclaraciones
+      - categoria
+      - cliente
+      - creado_en
+      - detalle
+      - distrito
+      - estado
+      - fotos
+      - id
+      - mi_oferta
+      - ofertas_en_subasta
+      - ventana
+      - version
+    SolicitudEntrada:
+      type: object
+      description: Datos para pedir un servicio. Las fotos son opcionales y viajan
+        en el mismo envío.
+      properties:
+        categoria:
+          type: string
+          description: Slug del oficio, como en GET /categorias.
+          pattern: ^[-a-zA-Z0-9_]+$
+        detalle:
+          type: string
+          maxLength: 1000
+        direccion_id:
+          type: string
+          format: uuid
+          description: Una de tus direcciones guardadas.
+        ventana:
+          type: string
+          description: Para cuándo. Si no se envía, es "lo antes posible".
+          maxLength: 80
+        distrito:
+          type: string
+          description: Distrito del servicio. Si no se envía, se usa el de tu perfil.
+          maxLength: 80
+        consent_fotos:
+          type: boolean
+          default: false
+          description: Permites que las fotos del cierre pasen al perfil del técnico.
+        fotos:
+          type: array
+          items:
+            type: string
+            format: uri
+      required:
+      - categoria
+      - detalle
+      - direccion_id
+    SolicitudSalida:
+      type: object
+      description: La solicitud como la ve su cliente.
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoria:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoDeSolicitudEnum'
+        version:
+          type: integer
+        detalle:
+          type: string
+          readOnly: true
+        aclaraciones:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        ventana:
+          type: string
+        distrito:
+          type: string
+        ofertas_en_subasta:
+          type: integer
+        creado_en:
+          type: string
+          format: date-time
+        direccion:
+          type: string
+        latitud:
+          type: number
+          format: double
+        longitud:
+          type: number
+          format: double
+        consent_fotos:
+          type: boolean
+        fotos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FotoDeSolicitudSalida'
+          readOnly: true
+        tecnico:
+          allOf:
+          - $ref: '#/components/schemas/TecnicoAsignadoSalida'
+          nullable: true
+        codigo:
+          type: string
+          description: Código de llegada. Vacío hasta que eliges una oferta. Solo
+            lo ve el cliente.
+        total:
+          allOf:
+          - $ref: '#/components/schemas/TotalSalida'
+          nullable: true
+          readOnly: true
+        ampliaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmpliacionDeSolicitudSalida'
+        acciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccionDeSolicitudEnum'
+          readOnly: true
+          description: Lo que el cliente puede hacer ahora, según el estado.
+      required:
+      - acciones
+      - aclaraciones
+      - ampliaciones
+      - categoria
+      - codigo
+      - consent_fotos
+      - creado_en
+      - detalle
+      - direccion
+      - distrito
+      - estado
+      - fotos
+      - id
+      - latitud
+      - longitud
+      - ofertas_en_subasta
+      - tecnico
+      - total
+      - ventana
+      - version
     StrikeEntrada:
       type: object
       properties:
@@ -1840,6 +3357,39 @@ components:
           maxLength: 255
       required:
       - motivo
+    TecnicoAsignadoSalida:
+      type: object
+      description: El técnico que atiende. Su celular se ve recién después del match.
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        celular:
+          type: string
+        nivel:
+          $ref: '#/components/schemas/NivelEnum'
+      required:
+      - celular
+      - id
+      - nivel
+      - nombre
+    TecnicoDeLaOfertaSalida:
+      type: object
+      description: Quién ofrece. Su perfil completo está en GET /tecnicos/{id}/perfil.
+      properties:
+        id:
+          type: string
+          format: uuid
+        nombre:
+          type: string
+        nivel:
+          $ref: '#/components/schemas/NivelEnum'
+      required:
+      - id
+      - nivel
+      - nombre
     TecnicoOpsSalida:
       type: object
       description: 'Lo que ve Operaciones: suma el documento, las ventas y lo que
@@ -2028,6 +3578,118 @@ components:
       required:
       - acceso
       - refresco
+    TotalSalida:
+      type: object
+      description: El precio final en céntimos, con las ampliaciones aprobadas ya
+        sumadas.
+      properties:
+        neto:
+          type: integer
+          description: Lo que recibe el técnico.
+        ampliaciones_neto:
+          type: integer
+        tarifa:
+          type: integer
+          description: Comisión de CHAMBA, sin IGV.
+        fiscal:
+          type: integer
+          description: Costo tributario; solo en modo PSI.
+        igv:
+          type: integer
+        total:
+          type: integer
+          description: Lo que paga el cliente.
+      required:
+      - ampliaciones_neto
+      - fiscal
+      - igv
+      - neto
+      - tarifa
+      - total
+    TrabajoSalida:
+      type: object
+      description: La solicitud como la ve el técnico asignado. Nunca trae el código
+        de llegada.
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoria:
+          type: string
+        estado:
+          $ref: '#/components/schemas/EstadoDeSolicitudEnum'
+        version:
+          type: integer
+        detalle:
+          type: string
+          readOnly: true
+        aclaraciones:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        ventana:
+          type: string
+        distrito:
+          type: string
+        ofertas_en_subasta:
+          type: integer
+        creado_en:
+          type: string
+          format: date-time
+        direccion:
+          type: string
+        latitud:
+          type: number
+          format: double
+        longitud:
+          type: number
+          format: double
+        cliente:
+          $ref: '#/components/schemas/ClienteDelTrabajoSalida'
+        fotos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FotoDeSolicitudSalida'
+          readOnly: true
+        neto:
+          type: integer
+          description: Lo acordado en la oferta, sin ampliaciones.
+        total:
+          allOf:
+          - $ref: '#/components/schemas/TotalSalida'
+          nullable: true
+          readOnly: true
+        ampliaciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmpliacionDeSolicitudSalida'
+        acciones:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccionDeSolicitudEnum'
+          readOnly: true
+          description: Lo que el técnico puede hacer ahora, según el estado.
+      required:
+      - acciones
+      - aclaraciones
+      - ampliaciones
+      - categoria
+      - cliente
+      - creado_en
+      - detalle
+      - direccion
+      - distrito
+      - estado
+      - fotos
+      - id
+      - latitud
+      - longitud
+      - neto
+      - ofertas_en_subasta
+      - total
+      - ventana
+      - version
     UsuarioSalida:
       type: object
       properties:

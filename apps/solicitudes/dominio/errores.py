@@ -1,4 +1,4 @@
-from apps.comun.errores import Conflicto, NoPermitido, ReglaIncumplida
+from apps.comun.errores import Conflicto, NoEncontrado, NoPermitido, ReglaIncumplida
 
 
 class TransicionInvalida(Conflicto):
@@ -27,12 +27,6 @@ class FueraDelDomicilio(ReglaIncumplida):
     codigo = "fuera_del_domicilio"
 
 
-class OfertaDesactualizada(Conflicto):
-    """El cliente actualizó la solicitud y el técnico aún no confirmó su oferta."""
-
-    codigo = "oferta_desactualizada"
-
-
 class NoEsPrecioFijo(ReglaIncumplida):
     codigo = "no_es_precio_fijo"
 
@@ -47,3 +41,59 @@ class AmpliacionPendiente(Conflicto):
 
 class MotivoObligatorio(ReglaIncumplida):
     codigo = "motivo_obligatorio"
+
+
+# ------------------------------------------------------------------ al pedir y al editar
+class PerfilIncompleto(ReglaIncumplida):
+    """Sin nombre y DNI no se puede pedir un servicio: van en las boletas."""
+
+    codigo = "perfil_incompleto"
+
+
+class CategoriaDesconocida(ReglaIncumplida):
+    codigo = "categoria_desconocida"
+
+
+class DistritoRequerido(ReglaIncumplida):
+    codigo = "distrito_requerido"
+
+
+class DetalleRequerido(ReglaIncumplida):
+    codigo = "detalle_requerido"
+
+
+class SinCambios(ReglaIncumplida):
+    """Se pidió actualizar la solicitud, pero nada cambió."""
+
+    codigo = "sin_cambios"
+
+
+class SolicitudNoEditable(Conflicto):
+    """Solo se actualiza mientras recibe ofertas; con técnico asignado ya no."""
+
+    codigo = "solicitud_no_editable"
+
+
+class FotoNoPermitida(Conflicto):
+    """Esa foto no corresponde a ese momento del servicio o a ese actor."""
+
+    codigo = "foto_no_permitida"
+
+
+class DemasiadasFotos(ReglaIncumplida):
+    codigo = "demasiadas_fotos"
+
+
+class PagoRequerido(Conflicto):
+    """El servicio se confirma con su pago. El cobro real llega con la etapa de pagos."""
+
+    codigo = "pago_requerido"
+
+
+# ------------------------------------------------------------------ no encontrados
+class SolicitudNoEncontrada(NoEncontrado):
+    codigo = "solicitud_no_encontrada"
+
+
+class FotoNoEncontrada(NoEncontrado):
+    codigo = "foto_no_encontrada"

@@ -130,7 +130,7 @@ def subir_documento(tecnico: Tecnico, *, tipo: str, archivo) -> TecnicoDocumento
 
     Si ya había uno de ese tipo, lo reemplaza y borra el archivo anterior.
     """
-    extension = _validar_subida(archivo, requisitos.formatos_de(tipo))
+    extension = archivos.validar_subida(archivo, requisitos.formatos_de(tipo))
     archivo.name = f"{tipo}.{extension}"
 
     with transaction.atomic():
@@ -167,7 +167,7 @@ def rendir_examen(tecnico: Tecnico, *, respuestas: Sequence[int]) -> TecnicoDocu
 
 def agregar_foto(tecnico: Tecnico, *, archivo) -> PortafolioFoto:
     """Suma una foto al portafolio. No queda verificada: eso solo lo da un servicio confirmado."""
-    extension = _validar_subida(archivo, requisitos.FORMATOS_DE_FOTO)
+    extension = archivos.validar_subida(archivo, requisitos.FORMATOS_DE_FOTO)
     archivo.name = f"foto.{extension}"
     return PortafolioFoto.objects.create(tecnico=tecnico, archivo=archivo)
 
@@ -295,14 +295,6 @@ def _categorias_de(slugs: Iterable[str]) -> list:
 def _guardar_oficios(tecnico: Tecnico, categorias: list) -> None:
     for categoria in categorias:
         TecnicoOficio.objects.create(tecnico=tecnico, categoria=categoria)
-
-
-def _validar_subida(archivo, permitidos: Iterable[str]) -> str:
-    cabecera = archivo.read(archivos.BYTES_DE_CABECERA)
-    archivo.seek(0)
-    return archivos.validar(
-        nombre=archivo.name or "", tamano=archivo.size, cabecera=cabecera, permitidos=permitidos
-    )
 
 
 def _foto_de(tecnico: Tecnico, foto_id: UUID | str) -> PortafolioFoto:

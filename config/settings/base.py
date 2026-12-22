@@ -32,6 +32,7 @@ APPS_DE_DJANGO = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "django.contrib.gis",  # GeoDjango: columnas de ubicación sobre PostGIS
+    "django.contrib.postgres",  # búsquedas sin tildes (unaccent) para comparar distritos
 ]
 
 APPS_DE_TERCEROS = [
@@ -41,8 +42,7 @@ APPS_DE_TERCEROS = [
 ]
 
 # Una app por módulo del negocio. Se agregan a medida que avanza cada etapa:
-# b2b, ofertas, preguntas, pagos, comprobantes, liquidaciones, contabilidad y ops
-# todavía no existen.
+# b2b, preguntas, pagos, comprobantes, liquidaciones, contabilidad y ops todavía no existen.
 APPS_DE_CHAMBA = [
     "apps.comun",
     "apps.cuentas",
@@ -50,6 +50,7 @@ APPS_DE_CHAMBA = [
     "apps.precios",
     "apps.solicitudes",
     "apps.tecnicos",
+    "apps.ofertas",
 ]
 
 INSTALLED_APPS = APPS_DE_DJANGO + APPS_DE_TERCEROS + APPS_DE_CHAMBA
@@ -173,6 +174,12 @@ SPECTACULAR_SETTINGS = {
         "EstadoDeDocumentoEnum": "apps.tecnicos.api.serializers.ESTADOS_DE_DOCUMENTO",
         "TipoDeDocumentoEnum": "apps.tecnicos.api.serializers.TIPOS_DE_DOCUMENTO",
         "DocumentoQueSeSubeEnum": "apps.tecnicos.api.serializers.DOCUMENTOS_QUE_SE_SUBEN",
+        "EstadoDeSolicitudEnum": "apps.solicitudes.api.serializers.ESTADOS_DE_SOLICITUD",
+        "AccionDeSolicitudEnum": "apps.solicitudes.api.serializers.ACCIONES_DE_SOLICITUD",
+        "MomentoDeFotoEnum": "apps.solicitudes.api.serializers.MOMENTOS_DE_FOTO",
+        "FotoDelTecnicoEnum": "apps.solicitudes.api.serializers.FOTOS_DEL_TECNICO",
+        "EstadoDeOfertaEnum": "apps.ofertas.api.serializers.ESTADOS_DE_OFERTA",
+        "EstadoDeAmpliacionEnum": "apps.ofertas.api.serializers.ESTADOS_DE_AMPLIACION",
     },
 }
 
@@ -196,6 +203,12 @@ WHATSAPP_ID_DEL_NUMERO = env("WHATSAPP_ID_DEL_NUMERO", default="")
 WHATSAPP_PLANTILLA_DE_CODIGO = env("WHATSAPP_PLANTILLA_DE_CODIGO", default="codigo_ingreso")
 WHATSAPP_IDIOMA = env("WHATSAPP_IDIOMA", default="es")
 WHATSAPP_VERSION_DEL_API = env("WHATSAPP_VERSION_DEL_API", default="v26.0")
+
+# ------------------------------------------------------------------ pagos
+# El cobro real (Culqi) llega en la etapa 5. Mientras tanto, un servicio se puede confirmar
+# con un pago simulado, pero solo en desarrollo y en pruebas: local.py y pruebas.py lo
+# encienden. En producción no hay variable de entorno que lo prenda.
+PAGOS_SIMULADOS = False
 
 # ------------------------------------------------------------------ registro (logs)
 # Lo que anota el propio backend sale por la consola del proceso desde el nivel INFO.

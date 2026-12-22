@@ -53,6 +53,18 @@ def validar(*, nombre: str, tamano: int, cabecera: bytes, permitidos: Iterable[s
     return extension
 
 
+def validar_subida(archivo, permitidos: Iterable[str]) -> str:
+    """Valida un archivo recién subido y devuelve su extensión.
+
+    `archivo` es lo que entrega el framework: tiene nombre, tamaño y se puede leer.
+    """
+    cabecera = archivo.read(BYTES_DE_CABECERA)
+    archivo.seek(0)
+    return validar(
+        nombre=archivo.name or "", tamano=archivo.size, cabecera=cabecera, permitidos=permitidos
+    )
+
+
 def tipo_de_contenido(nombre: str) -> str:
     """El Content-Type con el que se devuelve un archivo ya validado."""
     extension = nombre.rsplit(".", 1)[-1].lower() if "." in nombre else ""

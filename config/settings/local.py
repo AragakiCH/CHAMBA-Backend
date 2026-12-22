@@ -14,3 +14,6 @@ OTP_SECRETO = OTP_SECRETO or "secreto-otp-solo-para-desarrollo"
 #   docker compose logs -f worker
 # Para probar el envío real: CANAL_DE_CODIGOS=whatsapp y las variables WHATSAPP_*.
 CANAL_DE_CODIGOS = env("CANAL_DE_CODIGOS", default="consola")
+
+# Permite confirmar un servicio sin cobrarlo, para probar el recorrido completo.
+PAGOS_SIMULADOS = True

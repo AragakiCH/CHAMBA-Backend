@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/v1/", include("apps.solicitudes.api.urls")),
     path("api/v1/", include("apps.precios.api.urls")),
     path("api/v1/", include("apps.tecnicos.api.urls")),
+    path("api/v1/", include("apps.ofertas.api.urls")),
     # Contrato OpenAPI (de aquí sale el cliente Dart) y su visor.
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

@@ -15,9 +15,10 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from apps.comun.dinero import aplicar_tasa, redondear
+from apps.comun.modos import Modo
 
 from .errores import NivelDesconocido
-from .parametros import PARAMETROS_DEL_SIMULADOR, Modo, Nivel, Parametros
+from .parametros import PARAMETROS_DEL_SIMULADOR, Nivel, Parametros
 from .validacion import exigir_monto
 
 

@@ -9,7 +9,7 @@ from apps.comun.roles import Rol
 from apps.cuentas import selectors as cuentas
 
 from .dominio import requisitos
-from .dominio.errores import DocumentoNoEncontrado, TecnicoNoEncontrado
+from .dominio.errores import DocumentoNoEncontrado, TecnicoNoActivo, TecnicoNoEncontrado
 from .dominio.estados import EstadoTecnico
 from .models import PortafolioFoto, Tecnico, TecnicoDocumento, TecnicoOficio
 
@@ -34,6 +34,28 @@ def tecnico_de(usuario) -> Tecnico:
 
 def nivel_de(usuario) -> Nivel:
     return Nivel(tecnico_de(usuario).nivel)
+
+
+def tecnico_activo_de(usuario) -> Tecnico:
+    """El técnico de ese usuario, solo si Operaciones lo tiene activo.
+
+    Es lo que piden las acciones que solo un técnico aprobado puede hacer, como ofertar.
+    """
+    tecnico = tecnico_de(usuario)
+    if not esta_activo(tecnico):
+        raise TecnicoNoActivo(
+            "Tu cuenta de técnico no está activa.", detalles={"estado": tecnico.estado}
+        )
+    return tecnico
+
+
+def esta_activo(tecnico: Tecnico) -> bool:
+    return tecnico.estado == EstadoTecnico.ACTIVO.value
+
+
+def oficios_de(tecnico: Tecnico) -> list[str]:
+    """Los slugs de los oficios que ejerce, con el principal primero."""
+    return [elegido.categoria.slug for elegido in tecnico.oficios_elegidos.all()]
 
 
 def tecnico_por_id(tecnico_id: UUID | str) -> Tecnico:

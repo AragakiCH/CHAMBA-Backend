@@ -65,7 +65,9 @@ source_modules = [
     "apps.comun.errores",
     "apps.comun.roles",
     "apps.comun.niveles",
+    "apps.comun.modos",
     "apps.comun.archivos",
+    "apps.comun.contacto",
 ]
 forbidden_modules = [
     "django",

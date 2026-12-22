@@ -68,5 +68,9 @@ class DispositivoNoEncontrado(NoEncontrado):
     codigo = "dispositivo_no_encontrado"
 
 
+class DireccionNoEncontrada(NoEncontrado):
+    codigo = "direccion_no_encontrada"
+
+
 class ConsentimientoNoVigente(NoEncontrado):
     codigo = "consentimiento_no_vigente"

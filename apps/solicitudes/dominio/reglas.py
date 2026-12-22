@@ -10,15 +10,47 @@ import math
 import secrets
 from datetime import datetime, timedelta
 
+from apps.comun.contacto import exigir_sin_contacto
+
 from .errores import (
     AmpliacionPendiente,
+    DetalleRequerido,
     FaltanFotosDeCierre,
     FueraDelDomicilio,
     MotivoObligatorio,
     NoEsPrecioFijo,
-    OfertaDesactualizada,
+    SolicitudNoEditable,
 )
-from .estados import ESTADOS_TRAS_MATCH, Estado
+from .estados import ESTADOS_ABIERTOS, ESTADOS_TRAS_MATCH, Estado
+
+# ------------------------------------------------------------------ lo que escribe el cliente
+VENTANA_POR_DEFECTO = "lo antes posible"
+LARGO_DE_LA_VENTANA = 80
+LARGO_DEL_DETALLE = 1_000
+
+
+def exigir_detalle(detalle: str | None) -> str:
+    """El detalle del problema: obligatorio y sin datos de contacto. Lo ven todos los técnicos."""
+    limpio = exigir_sin_contacto(detalle)
+    if not limpio:
+        raise DetalleRequerido("Cuéntanos qué necesitas.")
+    return limpio[:LARGO_DEL_DETALLE]
+
+
+def limpiar_ventana(ventana: str | None) -> str:
+    """Para cuándo quiere el servicio. Si no dice nada, es lo antes posible."""
+    limpia = " ".join((ventana or "").split())
+    return limpia[:LARGO_DE_LA_VENTANA] or VENTANA_POR_DEFECTO
+
+
+def exigir_editable(estado: Estado | str) -> None:
+    """Guarda de actualizar: solo mientras la solicitud recibe ofertas."""
+    if Estado(estado) not in ESTADOS_ABIERTOS:
+        raise SolicitudNoEditable(
+            "La solicitud ya no se puede actualizar: tiene técnico asignado o está cerrada.",
+            detalles={"estado": str(estado)},
+        )
+
 
 # ------------------------------------------------------------------ código de llegada
 # El cliente dicta su código en la puerta y el técnico lo escribe en su app.
@@ -82,15 +114,6 @@ def exigir_llegada_al_domicilio(
 def siguiente_version(version: int) -> int:
     """Cada actualización del cliente sube la versión de uno en uno."""
     return version + 1
-
-
-def exigir_oferta_al_dia(*, version_de_la_oferta: int, version_de_la_solicitud: int) -> None:
-    """Guarda de `elegir`: no se elige una oferta hecha sobre una versión anterior."""
-    if version_de_la_oferta != version_de_la_solicitud:
-        raise OfertaDesactualizada(
-            "La solicitud cambió después de esta oferta. "
-            "El técnico debe confirmarla o ajustarla antes de que puedas elegirla."
-        )
 
 
 # ------------------------------------------------------------------ otras guardas

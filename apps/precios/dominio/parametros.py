@@ -11,17 +11,9 @@ Montos en céntimos (int) y tasas en Decimal.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
-from enum import StrEnum
 from types import MappingProxyType
 
 from apps.comun.niveles import Nivel
-
-
-class Modo(StrEnum):
-    """Cómo se factura la solicitud."""
-
-    B2C = "b2c"  # cliente final: boleta del técnico y boleta de CHAMBA por su tarifa
-    PSI = "psi"  # empresa: el técnico emite boleta a PSI y PSI factura a la administradora
 
 
 def _markup_del_simulador() -> Mapping[Nivel, Decimal]:
